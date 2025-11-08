@@ -1,0 +1,76 @@
+# --- Build / IDE / OS ---
+target/
+build/
+out/
+*.class
+*.log
+*.tmp
+*.swp
+*.bak
+*.orig
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code
+.vscode/
+
+# Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+
+# NetBeans
+/nbproject/private/
+/build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# Mac / Windows / Linux system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+Icon?
+*.lnk
+
+# Maven wrapper
+.mvn/wrapper/maven-wrapper.jar
+.mvn/timing.properties
+
+# Logs (от логгера)
+logs/
+build/testlogs/
+*.log.*
+
+# Test reports
+surefire-reports/
+failsafe-reports/
+
+# Temporary files
+*.out
+*.pid
+*.seed
+*.gz
+*.zip
+*.tar
+*.tar.gz
+
+# Coverage / analysis
+*.exec
+jacoco.exec
+coverage/
+*.hprof
+*.jfr
+
+# Local environment / secrets
+.env
+.env.*
+*.local
+config/local.properties
