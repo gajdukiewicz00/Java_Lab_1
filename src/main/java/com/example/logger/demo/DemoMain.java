@@ -15,22 +15,15 @@ import java.util.concurrent.TimeUnit;
 
 public class DemoMain {
     public static void main(String[] args) throws Exception {
-        Logger custom = new Logger.Builder()
+        Logger.init(new Logger.Builder()
                 .name("MyService")
                 .filter(Filters.levelAtLeast(LogLevel.DEBUG))
                 .appenders(List.of(
                         new ConsoleAppender(new PatternFormatter("{ts} {lvl} [{thread}] {logger} - {msg}")),
                         new FileAppender(Path.of("logs/app.log"), new JsonFormatter(), 500),
-                        new RollingFileAppender(Path.of("logs"), "app", 256 * 1024, 3, new PatternFormatter())
-                ))
+                        new RollingFileAppender(Path.of("logs"), "app", 256 * 1024, 3, new PatternFormatter())))
                 .queueCapacity(5000)
-                .overflow(com.example.logger.core.OverflowPolicy.DROP_OLDEST)
-                .build();
-
-        // Присваиваем singleton до первого getInstance()
-        var field = Logger.class.getDeclaredField("INSTANCE");
-        field.setAccessible(true);
-        field.set(null, custom);
+                .overflow(com.example.logger.core.OverflowPolicy.DROP_OLDEST));
 
         Logger log = Logger.getInstance();
         log.info("App started");
@@ -43,8 +36,11 @@ public class DemoMain {
         pool.shutdown();
         pool.awaitTermination(2, TimeUnit.SECONDS);
 
-        try { throw new IllegalStateException("Boom"); }
-        catch (Exception e) { log.error("Error happened", e); }
+        try {
+            throw new IllegalStateException("Boom");
+        } catch (Exception e) {
+            log.error("Error happened", e);
+        }
 
         log.close();
         System.out.println("Demo finished.");

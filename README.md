@@ -40,8 +40,7 @@ logger/
 │   │   ├── appenders/        # Appender implementations
 │   │   │   ├── ConsoleAppender.java
 │   │   │   ├── FileAppender.java
-│   │   │   ├── RollingFileAppender.java
-│   │   │   └── HttpAppender.java
+│   │   │   └── RollingFileAppender.java
 │   │   ├── formatters/       # Formatter implementations
 │   │   │   ├── PatternFormatter.java
 │   │   │   └── JsonFormatter.java
@@ -109,8 +108,8 @@ import java.util.List;
 
 public class MyService {
     public static void main(String[] args) throws Exception {
-        // Configure logger with Builder pattern
-        Logger logger = new Logger.Builder()
+        // Initialize singleton instance (must be done before first getInstance() call)
+        Logger.init(new Logger.Builder()
                 .name("MyService")
                 .filter(Filters.levelAtLeast(LogLevel.DEBUG))
                 .appenders(List.of(
@@ -119,13 +118,7 @@ public class MyService {
                         new RollingFileAppender(Path.of("logs"), "app", 256 * 1024, 3, new PatternFormatter())
                 ))
                 .queueCapacity(5000)
-                .overflow(OverflowPolicy.DROP_OLDEST)
-                .build();
-
-        // Set as singleton instance (before first getInstance() call)
-        var field = Logger.class.getDeclaredField("INSTANCE");
-        field.setAccessible(true);
-        field.set(null, logger);
+                .overflow(OverflowPolicy.DROP_OLDEST));
 
         // Use logger
         Logger log = Logger.getInstance();
@@ -155,7 +148,7 @@ public class MyService {
 ### Builder Pattern (Recommended)
 
 ```java
-Logger logger = new Logger.Builder()
+Logger.init(new Logger.Builder()
     .name("BillingService")                    // Logger name
     .filter(Filters.levelAtLeast(LogLevel.INFO)) // Global filter
     .appenders(List.of(                        // Appenders list
@@ -171,7 +164,7 @@ Logger logger = new Logger.Builder()
     .overflow(OverflowPolicy.BLOCK)            // Overflow policy
     .shutdownHook(true)                        // Install shutdown hook
     .timeProvider(TimeProvider.system())       // Time provider
-    .build();
+);
 ```
 
 ### Builder Methods
@@ -393,6 +386,8 @@ logger.error(String message);
 logger.error(String message, Throwable error);
 
 // Generic log method
+logger.log(String message);
+logger.log(String message, LogFilter filter);
 logger.log(LogLevel level, String message);
 logger.log(LogLevel level, String message, Throwable error);
 logger.log(LogLevel level, String message, LogFilter extraFilter);

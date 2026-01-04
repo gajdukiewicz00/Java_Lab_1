@@ -15,13 +15,32 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class Logger implements AutoCloseable {
     private static volatile Logger INSTANCE;
 
+    /**
+     * Инициализирует Singleton логгера.
+     * Метод можно вызвать только один раз и только до первого вызова getInstance().
+     */
+    public static void init(Builder builder) {
+        if (INSTANCE != null) {
+            throw new IllegalStateException("Logger already initialized");
+        }
+        synchronized (Logger.class) {
+            if (INSTANCE != null) {
+                throw new IllegalStateException("Logger already initialized");
+            }
+            INSTANCE = builder.build();
+        }
+    }
+
     public static Logger getInstance() {
         Logger ref = INSTANCE;
         if (ref == null) {
             synchronized (Logger.class) {
                 ref = INSTANCE;
                 if (ref == null) {
-                    INSTANCE = ref = new Builder().build();
+                    // По умолчанию пишем в консоль, чтобы лог не терялся
+                    INSTANCE = ref = new Builder()
+                            .appenders(List.of(new com.example.logger.appenders.ConsoleAppender()))
+                            .build();
                 }
             }
         }
@@ -38,15 +57,44 @@ public final class Logger implements AutoCloseable {
         private boolean installShutdownHook = true;
         private TimeProvider timeProvider = TimeProvider.system();
 
-        public Builder name(String v){ this.loggerName = v; return this; }
-        public Builder filter(LogFilter f){ this.globalFilter = f; return this; }
-        public Builder appenders(List<LogAppender> v){ this.appenders = List.copyOf(v); return this; }
-        public Builder queueCapacity(int v){ this.queueCapacity = v; return this; }
-        public Builder overflow(OverflowPolicy p){ this.overflowPolicy = p; return this; }
-        public Builder shutdownHook(boolean v){ this.installShutdownHook = v; return this; }
-        public Builder timeProvider(TimeProvider tp){ this.timeProvider = tp; return this; }
+        public Builder name(String v) {
+            this.loggerName = v;
+            return this;
+        }
 
-        public Logger build() { return new Logger(this); }
+        public Builder filter(LogFilter f) {
+            this.globalFilter = f;
+            return this;
+        }
+
+        public Builder appenders(List<LogAppender> v) {
+            this.appenders = List.copyOf(v);
+            return this;
+        }
+
+        public Builder queueCapacity(int v) {
+            this.queueCapacity = v;
+            return this;
+        }
+
+        public Builder overflow(OverflowPolicy p) {
+            this.overflowPolicy = p;
+            return this;
+        }
+
+        public Builder shutdownHook(boolean v) {
+            this.installShutdownHook = v;
+            return this;
+        }
+
+        public Builder timeProvider(TimeProvider tp) {
+            this.timeProvider = tp;
+            return this;
+        }
+
+        public Logger build() {
+            return new Logger(this);
+        }
     }
 
     private final String loggerName;
@@ -87,23 +135,58 @@ public final class Logger implements AutoCloseable {
     }
 
     // --------- API ----------
-    public void log(LogLevel level, String message) { log(level, message, null, null); }
-    public void log(LogLevel level, String message, Throwable error) { log(level, message, error, null); }
-    public void log(LogLevel level, String message, LogFilter extraFilter) { log(level, message, null, extraFilter); }
+    public void log(String message) {
+        log(LogLevel.INFO, message, null, null);
+    }
+
+    public void log(String message, LogFilter filter) {
+        log(LogLevel.INFO, message, null, filter);
+    }
+
+    public void log(LogLevel level, String message) {
+        log(level, message, null, null);
+    }
+
+    public void log(LogLevel level, String message, Throwable error) {
+        log(level, message, error, null);
+    }
+
+    public void log(LogLevel level, String message, LogFilter extraFilter) {
+        log(level, message, null, extraFilter);
+    }
 
     public void log(LogLevel level, String message, Throwable error, LogFilter extraFilter) {
         Objects.requireNonNull(level, "level");
-        if (!globalFilter.test(buildProbe(level, message))) return;
-        if (extraFilter != null && !extraFilter.test(buildProbe(level, message))) return;
+        if (!globalFilter.test(buildProbe(level, message)))
+            return;
+        if (extraFilter != null && !extraFilter.test(buildProbe(level, message)))
+            return;
         dispatcher.enqueue(buildRecord(level, message, error));
     }
 
-    public void trace(String m){ log(LogLevel.TRACE, m); }
-    public void debug(String m){ log(LogLevel.DEBUG, m); }
-    public void info(String m){ log(LogLevel.INFO, m); }
-    public void warn(String m){ log(LogLevel.WARN, m); }
-    public void error(String m){ log(LogLevel.ERROR, m); }
-    public void error(String m, Throwable t){ log(LogLevel.ERROR, m, t); }
+    public void trace(String m) {
+        log(LogLevel.TRACE, m);
+    }
+
+    public void debug(String m) {
+        log(LogLevel.DEBUG, m);
+    }
+
+    public void info(String m) {
+        log(LogLevel.INFO, m);
+    }
+
+    public void warn(String m) {
+        log(LogLevel.WARN, m);
+    }
+
+    public void error(String m) {
+        log(LogLevel.ERROR, m);
+    }
+
+    public void error(String m, Throwable t) {
+        log(LogLevel.ERROR, m, t);
+    }
 
     @Override
     public void close() {
